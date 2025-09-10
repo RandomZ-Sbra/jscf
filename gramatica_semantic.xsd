@@ -1,0 +1,76 @@
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+	elementFormDefault="qualified">
+
+	<xs:simpleType name="nonEmptyString">
+		<xs:restriction base="xs:string">
+			<xs:minLength value="1" />
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="extensionString">
+		<xs:restriction base="xs:string">
+			<xs:minLength value="1" />
+			<xs:pattern value="[^&#x20;&#x9;&#xA;&#xD;]+"/>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="grammarType">
+		<xs:restriction base="xs:string">
+			<xs:enumeration value="SLR" />
+			<xs:enumeration value="LL" />
+		</xs:restriction>
+	</xs:simpleType>
+
+	<!-- Elemento raíz -->
+	<xs:element name="semantic">
+		<xs:complexType>
+			<xs:sequence>
+
+				<!-- define: con hijos en cualquier orden y número -->
+				<xs:element name="define">
+					<xs:complexType>
+						<xs:choice minOccurs="0" maxOccurs="unbounded">
+
+							<!-- extends -->
+							<xs:element name="extends" type="extensionString" maxOccurs="1" />
+
+							<!-- import -->
+							<xs:element name="import" type="nonEmptyString" />
+
+							<!-- var -->
+							<xs:element name="var">
+								<xs:complexType mixed="true">
+									<xs:attribute name="name" type="xs:string" use="required" />
+									<xs:attribute name="type" type="xs:string" use="required" />
+									<xs:attribute name="modifier" type="xs:string" use="optional" />
+								</xs:complexType>
+							</xs:element>
+
+							<!-- function -->
+							<xs:element name="function">
+								<xs:complexType mixed="true">
+									<xs:sequence>
+										<!-- funciones pueden tener cualquier nombre -->
+										<xs:any minOccurs="1" maxOccurs="1"
+											processContents="lax" />
+									</xs:sequence>
+								</xs:complexType>
+							</xs:element>
+
+						</xs:choice>
+					</xs:complexType>
+				</xs:element>
+
+
+				<!-- grammar -->
+				<xs:element name="grammar" minOccurs="0">
+					<xs:complexType mixed="true">
+						<xs:sequence>
+							<xs:any minOccurs="0" maxOccurs="unbounded" processContents="lax" />
+						</xs:sequence>
+						<xs:attribute name="type" type="grammarType" use="required" />
+					</xs:complexType>
+				</xs:element>
+			</xs:sequence>
+		</xs:complexType>
+	</xs:element>
+
+</xs:schema>

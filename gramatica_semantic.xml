@@ -1,0 +1,233 @@
+<!-- Establece las condiciones de un analizador semantico, define las funciones como una clase de java 
+o utiliza los métodos anotados con @SemAction en la clase del analizador dada -->
+<?xml-model href="gramatica_semantic.xsd"?>
+<semantic>
+	<define>
+		<!-- Ejemplos de cómo se definen objetos en java dentro de este xml -->
+		<import>java.util.ArrayList</import>
+		<import>java.util.HashMap</import>
+		
+		<!--Para
+		añadir no primitivos en una función se debe usar su nombre completo de java como por ejemplo
+		java.util.ArrayList o importar el paquete de forma manual-->
+		<function>
+			<checkType args="String id, String compare">
+				//TODO: cosas random código en java
+			</checkType>
+		</function>
+		<function>
+			<test args="Integer... hola" returns="int">
+				//TODO: cosas random código en java
+				System.out.println("método test invocado con argumento hola=" + java.util.Arrays.toString(hola));
+				arrlist.add(hola[0]);
+				return hola.hashCode();
+			</test>
+		</function>
+		<import>utils.semantic.Scope</import>
+		<var name="globalScope" type="Scope">Scope.getScope("global")</var>
+		<function>
+			<localScope>
+				globalScope.close();
+			</localScope>
+		</function>
+		<var name="arrlist" modifier="public" type="ArrayList¿¿Integer??">new ArrayList¿¿??()</var>
+		<var name="tablaTipos" modifier="public" type="HashMap¿¿String, PDLObject??">new HashMap¿¿??()</var>
+		<var name="contador" type="int">0</var>
+		<import>utils.simpleStructures.TreeNode</import>
+		<import>utils.simpleStructures.Pair</import>
+		<import>definitions.objects.*</import>
+
+		<!-- SemActions -->
+		<var name="unreachableScope" type="Scope">Scope.getScope("unreachable")</var>
+
+		<function>
+			<checkUnreachableCode args="String elem0">
+				TreeNode¿¿Pair¿¿String, PDLObject???? subTreeNode = Analyzers.Asem.getSubTree(elem0);
+				if (unreachableScope.isAlive())
+					subTreeNode.elem().setRight(new PDLException(definitions.AnalyzerConstants.Errors.UNREACHABLE_CODE + "Código fuera del alcance. No es posible ejecuar bloques de sentencia después de \"return\""));
+			</checkUnreachableCode>
+		</function>
+
+		<function>
+			<unreachableScope>
+				unreachableScope.open();
+			</unreachableScope>
+		</function>
+		<function>
+			<closeUnreachableScope>
+				unreachableScope.close();
+			</closeUnreachableScope>
+		</function>
+	</define>
+	<grammar type="SLR">
+
+		<setTipo args="string, string">Tipo -> string</setTipo>
+		<heredaTipo args="arg0">Tipo -> string</heredaTipo>
+		
+		<setTipo args="int, int">Tipo -> int</setTipo>
+		<heredaTipo args="arg0">Tipo -> int</heredaTipo>
+
+		<setTipo args="boolean, boolean">Tipo -> boolean</setTipo>
+		<heredaTipo args="arg0">Tipo -> boolean</heredaTipo>
+
+		
+		<setTipo args="entero, int">Factor -> entero</setTipo>
+		<heredaTipo args="arg0">Factor -> entero</heredaTipo>
+
+		<checkDeclarado>Factor -> identificador</checkDeclarado>
+		<heredaTipo args="arg0">Factor -> identificador</heredaTipo>
+
+		<setTipo args="cadena, string">Factor -> cadena</setTipo>
+		<heredaTipo args="arg0">Factor -> cadena</heredaTipo>
+
+		<setTipo args="autoincremento, int">Factor -> identificador autoincremento</setTipo>
+		<checkDeclarado>Factor -> identificador autoincremento</checkDeclarado>
+		<checkTipo args="identificador, autoincremento">Factor -> identificador autoincremento</checkTipo>
+		<heredaTipo args="arg0">Factor -> identificador autoincremento</heredaTipo>
+
+		<checkTipo args="Factor, boolean">Factor -> negacion Factor</checkTipo>
+		<heredaTipo args="arg0">Factor -> negacion Factor</heredaTipo>
+
+		<heredaTipo args="arg0">Factor -> parentesisA Expresion parentesisC</heredaTipo>
+
+
+		<heredaTipo args="arg0">Term -> Factor</heredaTipo>
+		<heredaTipo args="arg0">Term -> LlamadaFuncion</heredaTipo>
+		<checkTipo args="LlamadaFuncion, int">Term -> Term resta LlamadaFuncion</checkTipo>
+		<checkTipo args="Term, int">Term -> Term resta LlamadaFuncion</checkTipo>
+		<heredaTipo args="arg0">Term -> Term resta LlamadaFuncion</heredaTipo>
+		<checkTipo args="Term, int">Term -> Term resta Factor</checkTipo>
+		<checkTipo args="Factor, int">Term -> Term resta Factor</checkTipo>
+		<heredaTipo args="arg0">Term -> Term resta Factor</heredaTipo>
+
+		<heredaTipo args="arg0">Expresion -> Term</heredaTipo>
+		<heredaTipo args="arg0">Expresion -> Comparacion</heredaTipo>
+		<heredaTipo args="arg0">AsignacionOpt -> asignacion Expresion</heredaTipo>
+		<setTipo args="AsignacionOpt, null">AsignacionOpt -> lambda</setTipo>
+
+		<checkTipo args="Term, int">Comparacion -> Term Comparacion2</checkTipo>
+		<heredaTipoDe args="Comparacion2, arg0">Comparacion -> Term Comparacion2</heredaTipoDe>
+		<checkTipo args="Term, int">Comparacion2 -> mayor Term</checkTipo>
+		<setTipo args="mayor, boolean">Comparacion2 -> mayor Term</setTipo>
+		<heredaTipo args="arg0">Comparacion2 -> mayor Term</heredaTipo>
+
+		<checkDeclarado>InputOutput -> input identificador puntocoma</checkDeclarado>
+		<check2Tipos args="identificador, string, int">InputOutput -> input identificador puntocoma</check2Tipos>
+		<heredaTipo args="arg0">InputOutput -> input identificador puntocoma</heredaTipo>
+		
+		<check2Tipos args="Expresion, int, string">InputOutput -> output Expresion puntocoma</check2Tipos>
+		<heredaTipo args="arg0">InputOutput -> output Expresion puntocoma</heredaTipo>
+
+		<!--setTipo args="identificador, Tipo">Declaracion -> var Tipo identificador AsignacionOpt puntocoma</setTipo-->
+		<checkTipo args="Tipo, AsignacionOpt">Declaracion -> var Tipo identificador AsignacionOpt puntocoma</checkTipo>
+		<insertaEnTS args="Tipo">Declaracion -> var Tipo identificador AsignacionOpt puntocoma</insertaEnTS>
+		<heredaTipo args="arg0">Declaracion -> var Tipo identificador AsignacionOpt puntocoma</heredaTipo>
+
+		<checkDeclarado>DecImpl -> identificador asignacion Expresion puntocoma</checkDeclarado>
+		<checkTipo args="identificador, Expresion">DecImpl -> identificador asignacion Expresion puntocoma</checkTipo>
+		<heredaTipo args="arg0">DecImpl -> identificador asignacion Expresion puntocoma</heredaTipo>
+		
+
+		<!--setTipo args="identificador, Tipo">Parametro -> Tipo identificador</setTipo-->
+		<insertaEnTS args="Tipo">Parametro -> Tipo identificador</insertaEnTS>
+		<addParam args="Tipo">Parametro -> Tipo identificador</addParam>
+		<heredaTipo args="arg0">Parametro -> Tipo identificador</heredaTipo>
+
+		<heredaTipo args="arg0">ListaParametros -> Parametro coma ListaParametros</heredaTipo>
+		<heredaTipo args="arg0">ListaParametros -> Parametro</heredaTipo>
+
+		<heredaTipo args="arg0">ParametrosOpt -> ListaParametros</heredaTipo>
+		<setTipo args="ParametrosOpt, void">ParametrosOpt -> lambda</setTipo>
+		<setTipo args="void, void">ParametrosOpt -> void</setTipo>
+		<heredaTipo args="arg0">ParametrosOpt -> void</heredaTipo>
+
+		<heredaTipo args="arg0">TipoFun -> Tipo</heredaTipo>
+		<setTipo args="void, void">TipoFun -> void</setTipo>
+		<heredaTipo args="arg0">TipoFun -> void</heredaTipo>
+		<setTipoFuncion>TipoFun -> Tipo</setTipoFuncion>
+
+
+		<actualizaFuncionEnTS args="TipoFun">Funcion -> function TipoFun identificador parentesisA ParametrosOpt parentesisC corcheteA Cuerpo corcheteC</actualizaFuncionEnTS>
+		<checkTipo args="TipoFun, Cuerpo">Funcion -> function TipoFun identificador parentesisA ParametrosOpt parentesisC corcheteA Cuerpo corcheteC</checkTipo>
+		<heredaTipo args="arg0">Funcion -> function TipoFun identificador parentesisA ParametrosOpt parentesisC corcheteA Cuerpo corcheteC</heredaTipo>
+		<globalScope>Funcion -> function TipoFun identificador parentesisA ParametrosOpt parentesisC corcheteA Cuerpo corcheteC</globalScope>
+		<closeUnreachableScope>Funcion -> function TipoFun identificador parentesisA ParametrosOpt parentesisC corcheteA Cuerpo corcheteC</closeUnreachableScope>
+
+		<actualizaFuncionEnTS args="TipoFun">Funcion -> function TipoFun identificador parentesisA ParametrosOpt parentesisC corcheteA Cuerpo Return corcheteC</actualizaFuncionEnTS>
+		<checkTipo args="TipoFun, Return">Funcion -> function TipoFun identificador parentesisA ParametrosOpt parentesisC corcheteA Cuerpo Return corcheteC</checkTipo>
+		<heredaTipo args="arg0">Funcion -> function TipoFun identificador parentesisA ParametrosOpt parentesisC corcheteA Cuerpo Return corcheteC</heredaTipo>
+		<globalScope>Funcion -> function TipoFun identificador parentesisA ParametrosOpt parentesisC corcheteA Cuerpo Return corcheteC</globalScope>
+		<closeUnreachableScope>Funcion -> function TipoFun identificador parentesisA ParametrosOpt parentesisC corcheteA Cuerpo Return corcheteC</closeUnreachableScope>
+
+		<heredaTipo args="arg0">Return -> return Expresion puntocoma</heredaTipo>
+		<setTipo args="return, void">Return -> return puntocoma</setTipo>
+		<heredaTipo args="arg0">Return -> return puntocoma</heredaTipo>
+		<checkGlobalScopeClosed args="Return">Return -> return Expresion puntocoma</checkGlobalScopeClosed>
+		<checkGlobalScopeClosed args="Return">Return -> return puntocoma</checkGlobalScopeClosed>
+		<checkUnreachableCode args="Return">Return -> return puntocoma</checkUnreachableCode>
+		<checkUnreachableCode args="Return">Return -> return Expresion puntocoma</checkUnreachableCode>
+
+		<heredaTipoDe args="Cuerpo, arg0">Cuerpo -> Declaracion Cuerpo</heredaTipoDe>
+		<heredaTipoDe args="Cuerpo, arg0">Cuerpo -> InputOutput Cuerpo</heredaTipoDe>
+		<heredaTipoDe args="Cuerpo, arg0">Cuerpo -> EstructuraCondicional Cuerpo</heredaTipoDe>
+		<heredaTipoDe args="IfElseReturn, arg0">Cuerpo -> IfElseReturn</heredaTipoDe>
+		<heredaTipoDe args="Cuerpo, arg0">Cuerpo -> DecImpl Cuerpo</heredaTipoDe>
+		<heredaTipoDe args="Cuerpo, arg0">Cuerpo -> LlamadaFuncion Cuerpo</heredaTipoDe>
+		<heredaTipo args="arg0">Cuerpo -> puntocoma Cuerpo</heredaTipo>
+		<setTipo args="Cuerpo, void">Cuerpo -> lambda</setTipo>
+
+		<checkFunctionCall>LlamadaFuncion -> identificador parentesisA ArgumentosOpt parentesisC</checkFunctionCall>
+		<heredaTipoDe args="identificador, arg0">LlamadaFuncion -> identificador parentesisA ArgumentosOpt parentesisC</heredaTipoDe>
+
+		<heredaTipo args="arg0">ArgumentosOpt -> ListaArgumentos</heredaTipo>
+		<setTipo args="ArgumentosOpt, void">ArgumentosOpt -> lambda</setTipo>
+
+		<heredaTipo args="arg0">ListaArgumentos -> Expresion coma ListaArgumentos</heredaTipo>
+		<heredaTipo args="arg0">ListaArgumentos -> Expresion</heredaTipo>
+
+
+		<checkTipo args="Expresion, boolean">EstructuraCondicional -> if parentesisA Expresion parentesisC corcheteA Cuerpo corcheteC</checkTipo>
+		<heredaTipoDe args="Cuerpo, arg0">EstructuraCondicional -> if parentesisA Expresion parentesisC corcheteA Cuerpo corcheteC</heredaTipoDe>
+		<closeIf>EstructuraCondicional -> if parentesisA Expresion parentesisC corcheteA Cuerpo corcheteC</closeIf>
+		
+		<!-- TODO: cerrar scope global en if en lexico y abrir en semantico -->
+		<checkTipo args="Expresion, boolean">EstructuraCondicional -> if parentesisA Expresion parentesisC corcheteA Cuerpo corcheteC else corcheteA Cuerpo corcheteC</checkTipo>
+		<heredaTipoDe args="Cuerpo_{1}, arg0">EstructuraCondicional -> if parentesisA Expresion parentesisC corcheteA Cuerpo corcheteC else corcheteA Cuerpo corcheteC</heredaTipoDe>
+		<closeIf>EstructuraCondicional -> if parentesisA Expresion parentesisC corcheteA Cuerpo corcheteC else corcheteA Cuerpo corcheteC</closeIf>
+
+		<!-- checkTipo args="Expresion, boolean">EstructuraCondicional -> if parentesisA Expresion parentesisC Declaracion</checkTipo>
+		<heredaTipoDe args="Declaracion, arg0">EstructuraCondicional -> if parentesisA Expresion parentesisC Declaracion</heredaTipoDe -->
+
+		<checkTipo args="Expresion, boolean">EstructuraCondicional -> if parentesisA Expresion parentesisC InputOutput</checkTipo>
+		<heredaTipoDe args="InputOutput, arg0">EstructuraCondicional -> if parentesisA Expresion parentesisC InputOutput</heredaTipoDe>
+		<closeIf>EstructuraCondicional -> if parentesisA Expresion parentesisC InputOutput</closeIf>
+
+		<checkTipo args="Expresion, boolean">EstructuraCondicional -> if parentesisA Expresion parentesisC EstructuraCondicional</checkTipo>
+		<heredaTipoDe args="EstructuraCondicional, arg0">EstructuraCondicional -> if parentesisA Expresion parentesisC EstructuraCondicional</heredaTipoDe>
+		<closeIf>EstructuraCondicional -> if parentesisA Expresion parentesisC EstructuraCondicional</closeIf>
+
+		<checkTipo args="Expresion, boolean">EstructuraCondicional -> if parentesisA Expresion parentesisC DecImpl</checkTipo>
+		<heredaTipoDe args="DecImpl, arg0">EstructuraCondicional -> if parentesisA Expresion parentesisC DecImpl</heredaTipoDe>
+		<closeIf>EstructuraCondicional -> if parentesisA Expresion parentesisC DecImpl</closeIf>
+
+		<checkTipo args="Expresion, boolean">EstructuraCondicional -> if parentesisA Expresion parentesisC puntocoma</checkTipo>
+		<setTipo args="if, void">EstructuraCondicional -> if parentesisA Expresion parentesisC puntocoma</setTipo>
+		<heredaTipo args="arg0">EstructuraCondicional -> if parentesisA Expresion parentesisC puntocoma</heredaTipo>
+		<closeIf>EstructuraCondicional -> if parentesisA Expresion parentesisC puntocoma</closeIf>
+
+		<checkTipo args="Expresion, boolean">IfElseReturn -> if parentesisA Expresion parentesisC corcheteA Cuerpo Return corcheteC else corcheteA Cuerpo Return corcheteC</checkTipo>
+		<checkTipo args="Return_{0}, Return_{1}">IfElseReturn -> if parentesisA Expresion parentesisC corcheteA Cuerpo Return corcheteC else corcheteA Cuerpo Return corcheteC</checkTipo>
+		<heredaTipoDe args="Return, arg0">IfElseReturn -> if parentesisA Expresion parentesisC corcheteA Cuerpo Return corcheteC else corcheteA Cuerpo Return corcheteC</heredaTipoDe>
+		<unreachableScope>IfElseReturn -> if parentesisA Expresion parentesisC corcheteA Cuerpo Return corcheteC else corcheteA Cuerpo Return corcheteC</unreachableScope>
+		<closeIf>IfElseReturn -> if parentesisA Expresion parentesisC corcheteA Cuerpo Return corcheteC else corcheteA Cuerpo Return corcheteC</closeIf>
+
+
+		<heredaTipo args="arg0">Programa -> Declaracion Programa</heredaTipo>
+		<setTipo args="Programa, null">Programa -> lambda</setTipo>
+		<heredaTipo args="arg0">Programa -> InputOutput Programa</heredaTipo>
+		<heredaTipo args="arg0">Programa -> Funcion Programa</heredaTipo>
+		<heredaTipo args="arg0">Programa -> EstructuraCondicional Programa</heredaTipo>
+		<heredaTipo args="arg0">Programa -> DecImpl Programa</heredaTipo>
+		<heredaTipo args="arg0">Programa -> LlamadaFuncion puntocoma Programa</heredaTipo>
+	</grammar>
+</semantic>
